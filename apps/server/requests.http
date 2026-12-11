@@ -1,0 +1,58 @@
+# Try the API from VS Code.
+# 1. Install the "REST Client" extension (by Huachao Mao).
+# 2. Start the server: npm run dev:server
+# 3. Click "Send Request" above any request below.
+#
+# After "Start a trip", copy the "_id" from the response into @tripId.
+
+@api = http://localhost:4000/api
+@tripId = 6b1c34ec1023e5d93e662407
+
+### Health check
+GET {{api}}/health
+
+### All routes
+GET {{api}}/routes
+
+### Stops near MVSR college (1.5 km)
+GET {{api}}/stops/nearby?lat=17.2814&lng=78.5396&radius=1500
+
+### Start a trip (driver arrives at the stand)
+POST {{api}}/trips
+Content-Type: application/json
+
+{
+  "routeCode": "NDG-BLP",
+  "driverName": "Ravi",
+  "vehicleNumber": "TS09AB1234"
+}
+
+### Autos loading on NDG-BLP right now
+GET {{api}}/trips?route=NDG-BLP&status=LOADING
+
+### One trip
+GET {{api}}/trips/{{tripId}}
+
+### A passenger gets in (+1)
+PATCH {{api}}/trips/{{tripId}}/seats
+Content-Type: application/json
+
+{ "delta": 1 }
+
+### A passenger gets out (-1)
+PATCH {{api}}/trips/{{tripId}}/seats
+Content-Type: application/json
+
+{ "delta": -1 }
+
+### Depart from the stand
+POST {{api}}/trips/{{tripId}}/depart
+
+### Move to the next stop
+POST {{api}}/trips/{{tripId}}/advance
+
+### Finish the trip
+POST {{api}}/trips/{{tripId}}/complete
+
+### Cancel the trip
+POST {{api}}/trips/{{tripId}}/cancel

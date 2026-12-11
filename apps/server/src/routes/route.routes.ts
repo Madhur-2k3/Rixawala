@@ -13,7 +13,7 @@ router.get("/", async (_req, res) => {
   res.json(routes);
 });
 
-// GET /api/routes/:code -> one route, e.g. /api/routes/SEC-AMP
+// GET /api/routes/:code -> one route, e.g. /api/routes/NDG-BLP
 router.get("/:code", async (req, res) => {
   const route = await Route.findOne({ code: req.params.code.toUpperCase() })
     .populate("stops.stop")

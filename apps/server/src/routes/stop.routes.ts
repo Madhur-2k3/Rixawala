@@ -14,7 +14,7 @@ const nearbyQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(50).default(10),
 });
 
-// GET /api/stops/nearby?lat=17.4433&lng=78.4875&radius=1500
+// GET /api/stops/nearby?lat=17.2814&lng=78.5396&radius=1500
 router.get("/nearby", async (req, res) => {
   // 2) Validate. If invalid, .parse() throws a ZodError and our
   //    errorHandler turns it into a 400 response automatically.
