@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { api, type Route } from "@/lib/api";
 
 // Server Component: this fetch runs on the Next.js server, not in the browser.
@@ -14,7 +15,14 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-md p-4 font-sans">
       <h1 className="text-2xl font-bold">Rixawala</h1>
-      <p className="mb-6 text-sm text-gray-500">Shared autos, live.</p>
+      <p className="mb-4 text-sm text-gray-500">Shared autos, live.</p>
+
+      <Link
+        href="/driver"
+        className="mb-6 block rounded-xl bg-yellow-400 p-4 text-center font-bold text-gray-900"
+      >
+        I&apos;m a driver →
+      </Link>
 
       {error && (
         <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">

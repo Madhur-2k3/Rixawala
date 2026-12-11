@@ -22,6 +22,10 @@ const TIMESTAMP_FIELD: Partial<Record<TripStatus, string>> = {
   CANCELLED: "cancelledAt",
 };
 
+// Every trip we send back includes these route fields, so the client always
+// gets the SAME shape whether it started, read or updated a trip.
+const ROUTE_FIELDS = "code name";
+
 // Fetch a trip or throw 404. Used to explain WHY an update didn't happen.
 async function getTripOrThrow(id: string) {
   const trip = await Trip.findById(id).lean();
@@ -49,7 +53,7 @@ export async function startTrip(input: {
       capacity: input.capacity,
       stopCount: route.stops.length,
     });
-    return trip.toObject();
+    return getTrip(String(trip._id)); // re-read with the route filled in
   } catch (err) {
     // 11000 = MongoDB "duplicate key" error. Our partial unique index on
     // vehicleNumber fires when this auto already has an active trip.
@@ -60,8 +64,17 @@ export async function startTrip(input: {
   }
 }
 
-export async function listTrips(filter: { routeCode?: string; status?: TripStatus }) {
+export async function listTrips(filter: {
+  routeCode?: string;
+  status?: TripStatus;
+  vehicleNumber?: string;
+}) {
   const query: Record<string, unknown> = {};
+
+  if (filter.vehicleNumber) {
+    // Stored uppercase without surrounding spaces (see the Trip model).
+    query.vehicleNumber = filter.vehicleNumber.trim().toUpperCase();
+  }
 
   if (filter.routeCode) {
     const route = await Route.findOne({ code: filter.routeCode.toUpperCase() }).select("_id").lean();
@@ -72,13 +85,13 @@ export async function listTrips(filter: { routeCode?: string; status?: TripStatu
   query.status = filter.status ?? { $in: ACTIVE_STATUSES };
 
   return Trip.find(query)
-    .populate("route", "code name") // only bring these two fields of the route
+    .populate("route", ROUTE_FIELDS) // only bring these fields of the route
     .sort({ createdAt: 1 }) // oldest first = the auto that has waited longest
     .lean();
 }
 
 export async function getTrip(id: string) {
-  const trip = await Trip.findById(id).populate("route", "code name").lean();
+  const trip = await Trip.findById(id).populate("route", ROUTE_FIELDS).lean();
   if (!trip) throw new HttpError(404, `Trip ${id} not found`);
   return trip;
 }
@@ -109,7 +122,9 @@ export async function changeSeats(id: string, delta: number) {
     },
     { $inc: { seatsFilled: delta } },
     { new: true } // return the document AFTER the update
-  ).lean();
+  )
+    .populate("route", ROUTE_FIELDS)
+    .lean();
 
   if (updated) return updated;
 
@@ -140,7 +155,9 @@ async function moveTo(id: string, to: TripStatus) {
     { _id: id, status: { $in: allowedFrom } },
     { $set: set },
     { new: true }
-  ).lean();
+  )
+    .populate("route", ROUTE_FIELDS)
+    .lean();
 
   if (updated) return updated;
 
@@ -162,7 +179,9 @@ export async function advanceTrip(id: string) {
     },
     { $inc: { currentStopIndex: 1 } },
     { new: true }
-  ).lean();
+  )
+    .populate("route", ROUTE_FIELDS)
+    .lean();
 
   if (updated) return updated;
 

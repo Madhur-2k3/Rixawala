@@ -20,8 +20,8 @@ Each weekend below answers three questions:
 | --- | --- | --- |
 | 1 | Foundation + first API | ✅ Done |
 | 2 | Trips (start, add seats, depart) | ✅ Done |
-| 3 | Driver screen | ⬜ Next |
-| 4 | Live updates | ⬜ |
+| 3 | Driver screen | ✅ Done |
+| 4 | Live updates | ⬜ Next |
 | 5 | Waiting passengers + map | ⬜ |
 | 6 | Simulator (fake autos) | ⬜ |
 | 7 | Login | ⬜ |
@@ -84,14 +84,17 @@ LOADING  →  DEPARTED  →  COMPLETED
 
 ---
 
-## Weekend 3 — Driver screen
+## Weekend 3 — Driver screen ✅
 
 **Goal:** A driver can run a whole trip from their phone.
 
 **Tasks**
-- [ ] `/driver` page: pick route, enter name and vehicle number, start trip
-- [ ] Big buttons: **+1 seat**, **−1**, **Depart**, **Next stop**, **Complete**
-- [ ] Easy to use with one hand (test with the phone view in Chrome)
+- [x] `/driver` page: pick route, enter name and vehicle number, start trip
+- [x] Big buttons: **+1 seat**, **−1**, **Depart**, **Next stop**, **Complete**
+- [x] Remembers the active trip if the browser is closed (localStorage)
+- [x] "Continue that trip" if the auto already has an active trip
+- [ ] *(You)* Run a full trip in Chrome's phone view (F12 → phone icon)
+- [ ] *(You)* Open it on your real phone (see "Test on your phone" in the README)
 
 **You'll learn**
 - Forms and buttons in Next.js that call your API

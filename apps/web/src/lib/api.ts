@@ -1,5 +1,7 @@
+// Typed client for the Rixawala API.
 // Types mirror the server's Mongoose models (after .populate()).
 // Later we can move these into a shared package so they never drift.
+
 export type Stop = {
   _id: string;
   name: string;
@@ -15,15 +17,80 @@ export type Route = {
   stops: { stop: Stop; order: number; fareFromStart: number }[];
 };
 
+export type TripStatus = "LOADING" | "DEPARTED" | "COMPLETED" | "CANCELLED";
+
+export type Trip = {
+  _id: string;
+  route: { _id: string; code: string; name: string }; // populated by the server
+  driverName: string;
+  vehicleNumber: string;
+  capacity: number;
+  seatsFilled: number;
+  status: TripStatus;
+  currentStopIndex: number;
+  stopCount: number;
+  createdAt: string;
+  departedAt?: string;
+  completedAt?: string;
+  cancelledAt?: string;
+};
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`GET ${path} failed: ${res.status}`);
-  return res.json() as Promise<T>;
+// An error that keeps the HTTP status, so the UI can react differently
+// to 404 (not found) vs 409 (conflict, e.g. auto is full).
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    // fetch only throws when the server can't be reached at all.
+    throw new ApiError(0, "Can't reach the server. Is it running?");
+  }
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    // Our server always answers errors as { error: "message" }.
+    throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
+  }
+  return data as T;
 }
 
 export const api = {
-  getRoutes: () => get<Route[]>("/api/routes"),
-  getRoute: (code: string) => get<Route>(`/api/routes/${code}`),
+  // Routes
+  getRoutes: () => request<Route[]>("GET", "/api/routes"),
+  getRoute: (code: string) => request<Route>("GET", `/api/routes/${code}`),
+
+  // Trips
+  getTrip: (id: string) => request<Trip>("GET", `/api/trips/${id}`),
+  findActiveTrip: async (vehicleNumber: string) => {
+    const trips = await request<Trip[]>(
+      "GET",
+      `/api/trips?vehicle=${encodeURIComponent(vehicleNumber)}`
+    );
+    return trips[0] ?? null;
+  },
+  startTrip: (input: {
+    routeCode: string;
+    driverName: string;
+    vehicleNumber: string;
+    capacity?: number;
+  }) => request<Trip>("POST", "/api/trips", input),
+  changeSeats: (id: string, delta: number) =>
+    request<Trip>("PATCH", `/api/trips/${id}/seats`, { delta }),
+  depart: (id: string) => request<Trip>("POST", `/api/trips/${id}/depart`),
+  advance: (id: string) => request<Trip>("POST", `/api/trips/${id}/advance`),
+  complete: (id: string) => request<Trip>("POST", `/api/trips/${id}/complete`),
+  cancel: (id: string) => request<Trip>("POST", `/api/trips/${id}/cancel`),
 };
