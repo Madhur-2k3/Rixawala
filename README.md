@@ -48,6 +48,26 @@ npm run seed                     # loads the Nadargul → Balapur route
 npm run dev                      # API on :4000, web on :3000
 ```
 
+Pages: `http://localhost:3000` (home) and `http://localhost:3000/driver` (driver screen).
+
+## Test on your phone
+
+Your phone and laptop must be on the **same Wi-Fi**.
+
+1. Find your laptop's IP: run `ipconfig` and copy the **IPv4 Address** (e.g. `192.168.1.5`).
+2. `apps/web/.env.local`:
+   ```
+   NEXT_PUBLIC_API_URL=http://192.168.1.5:4000
+   ```
+3. `apps/server/.env` (keep localhost too, comma-separated):
+   ```
+   CORS_ORIGIN=http://localhost:3000,http://192.168.1.5:3000
+   ```
+4. Restart `npm run dev`. If Windows asks about the firewall for Node.js, allow **Private networks**.
+5. On your phone, open `http://192.168.1.5:3000/driver`.
+
+Put both files back to `localhost` when you're done.
+
 ## API
 
 | Method | Path | What it does |
@@ -55,3 +75,9 @@ npm run dev                      # API on :4000, web on :3000
 | GET | `/api/health` | Server and DB status |
 | GET | `/api/routes` | All active routes with stops |
 | GET | `/api/routes/:code` | One route, e.g. `NDG-BLP` |
+| GET | `/api/stops/nearby?lat=&lng=&radius=` | Stops near a point, closest first |
+| POST | `/api/trips` | Start a trip |
+| GET | `/api/trips?route=&status=&vehicle=` | List trips (active ones by default) |
+| GET | `/api/trips/:id` | One trip |
+| PATCH | `/api/trips/:id/seats` | `{ "delta": 1 }` or `{ "delta": -1 }` |
+| POST | `/api/trips/:id/depart` · `/advance` · `/complete` · `/cancel` | Move the trip forward |

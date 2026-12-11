@@ -22,6 +22,7 @@ const startTripBody = z.object({
 const listTripsQuery = z.object({
   route: z.string().optional(),
   status: z.enum(TRIP_STATUSES).optional(),
+  vehicle: z.string().optional(),
 });
 
 const seatsBody = z.object({
@@ -39,9 +40,10 @@ router.post("/", async (req, res) => {
 });
 
 // GET /api/trips?route=NDG-BLP&status=LOADING
+// GET /api/trips?vehicle=TS09AB1234   -> that auto's active trip (if any)
 router.get("/", async (req, res) => {
-  const { route, status } = listTripsQuery.parse(req.query);
-  res.json(await tripService.listTrips({ routeCode: route, status }));
+  const { route, status, vehicle } = listTripsQuery.parse(req.query);
+  res.json(await tripService.listTrips({ routeCode: route, status, vehicleNumber: vehicle }));
 });
 
 // GET /api/trips/:id
