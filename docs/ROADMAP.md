@@ -1,80 +1,193 @@
-# Roadmap
+# Rixawala Roadmap
 
-Each weekend has a goal, the tasks **you** write, and what you learn. Tick tasks off as you go.
+> **Tip:** To read this nicely in VS Code, press **Ctrl + Shift + V** (Markdown preview).
 
-## Phase 1 — MVP (weekends)
+## The big picture
 
-### Weekend 1 — Foundation ✅ (scaffolded) + your first endpoint
+We are building Rixawala in two phases:
 
-Already done: monorepo, Express + TypeScript server, MongoDB connection, Stop/Route/Trip models, seed script, routes API, Next.js page listing routes.
+1. **Phase 1 — Build the app (8 weekends).** One working app: drivers update their auto, passengers see it live.
+2. **Phase 2 — Make it scale (later).** Learn system design by making the same app handle lots of users.
 
-Your tasks:
-- [ ] Read every file in `apps/server/src` top to bottom. Follow one request: `index.ts → app.ts → routes → model → MongoDB`.
-- [ ] Open the DB in MongoDB Compass (`mongodb://127.0.0.1:27017/rixawala`) and look at the `stops` and `routes` collections.
-- [ ] **Build `GET /api/stops/nearby?lat=17.44&lng=78.49&radius=1000`** that returns stops within `radius` metres, closest first.
-  - Create `src/routes/stop.routes.ts` and mount it in `app.ts`.
-  - Validate the query with Zod (`z.coerce.number()`), so `?lat=abc` returns 400.
-  - Use Mongo's `$near` with `$geometry` and `$maxDistance`. Remember coordinates are `[lng, lat]`.
-- [ ] Fix the seed data: check each stop's coordinates on Google Maps and update `seed.ts`.
+Each weekend below answers three questions:
+- **Goal** — what the app can do at the end of the weekend
+- **Tasks** — the checklist
+- **You'll learn** — the concepts, in plain words
 
-Learn: Express request flow, Mongoose models, references + `populate`, geospatial indexes, validation.
+## Progress
 
-### Weekend 2 — Trips and the state machine
-- [ ] `POST /api/trips` (driver starts loading at a stand), `GET /api/trips?route=SEC-AMP&status=LOADING`
-- [ ] `PATCH /api/trips/:id/seats` (+1 / -1, never below 0 or above capacity)
-- [ ] `POST /api/trips/:id/depart`, `/advance` (next stop), `/complete`, `/cancel`
-- [ ] Put the rules in `src/services/trip.service.ts`, not in route handlers. Reject illegal moves (e.g. completing a LOADING trip) with 409.
-- [ ] Make seat updates atomic with `findOneAndUpdate` + `$inc` and a condition, so two taps at once can't overfill.
+| Weekend | Topic | Status |
+| --- | --- | --- |
+| 1 | Foundation + first API | ✅ Done |
+| 2 | Trips (start, add seats, depart) | ✅ Done |
+| 3 | Driver screen | ⬜ Next |
+| 4 | Live updates | ⬜ |
+| 5 | Waiting passengers + map | ⬜ |
+| 6 | Simulator (fake autos) | ⬜ |
+| 7 | Login | ⬜ |
+| 8 | Tests + put it online | ⬜ |
 
-Learn: service layer, state machines, race conditions, atomic updates.
+---
 
-### Weekend 3 — Driver screen
-- [ ] `/driver` page: pick route, enter name + vehicle number, start trip
-- [ ] Huge buttons: `+1 seat`, `-1`, `Depart`, `Next stop`, `Complete`
-- [ ] Works one-handed on a phone; test in Chrome DevTools mobile view
+# Phase 1 — Build the app
 
-Learn: Client Components, forms, optimistic UI.
+## Weekend 1 — Foundation ✅
 
-### Weekend 4 — Real-time with Socket.IO
-- [ ] Attach Socket.IO to the HTTP server in `index.ts`
-- [ ] Rooms per route (`route:SEC-AMP`); emit `trip:updated` whenever a trip changes
-- [ ] Passenger page `/route/[code]` shows live loading autos, seats left, and moving autos
+**Goal:** The website shows the Nadargul → Balapur route, loaded from the database.
 
-Learn: WebSockets, rooms, event design, reconnect handling.
+**Tasks**
+- [x] Set up the project: frontend (Next.js) + backend (Express) + database (MongoDB)
+- [x] Create the data shapes: Stop, Route, Trip
+- [x] Seed script that loads the route into the database
+- [x] API: list routes, get one route
+- [x] API: find stops near a location (`/api/stops/nearby`)
+- [ ] *(You)* Read the server code in this order: `index.ts → app.ts → routes → models`
+- [ ] *(You)* Open the database in MongoDB Compass and look at the data
+- [ ] *(You)* Check stop locations on Google Maps and fix them in `seed.ts`
 
-### Weekend 5 — Passenger intent + map
-- [ ] Passenger taps "I'm waiting at Paradise" → drivers on that route see waiting counts per stop
-- [ ] Expire waiting intents after 15 minutes (MongoDB TTL index)
-- [ ] Leaflet + OpenStreetMap map of the route with stops and autos
+**You'll learn**
+- How a request travels: browser → Express → MongoDB → back
+- What a collection, document, schema and model are
+- How to link data (a Route points to Stops) and load it back (`populate`)
+- How to search by location (`$near`) and why it's `[longitude, latitude]`
 
-Learn: TTL indexes, maps, combining REST + sockets.
+---
 
-### Weekend 6 — Simulator
-- [ ] `src/scripts/simulate.ts`: N fake autos that load, depart and move stop to stop; fake passengers appearing at stops
-- [ ] Flags: `--autos 20 --speed 10x`
+## Weekend 2 — Trips ✅
+
+**Goal:** Using the API, a driver can start a trip, add passengers, and depart.
+Try every endpoint from VS Code with [apps/server/requests.http](../apps/server/requests.http).
+
+A trip moves through these steps, and only forward:
+
+```
+LOADING  →  DEPARTED  →  COMPLETED
+   │            │
+   └────────────┴──→  CANCELLED
+```
+
+**Tasks**
+- [x] Start a trip at a stand
+- [x] See all autos currently loading on a route
+- [x] Add or remove a passenger (seats never go below 0 or above the limit)
+- [x] Depart, move to next stop, complete, cancel
+- [x] Block wrong moves (e.g. you can't complete a trip that hasn't departed)
+- [x] Make sure two taps at the same moment can't overfill the auto
+- [x] One auto can't run two trips at the same time (database rule)
+- [ ] *(You)* Read `trip.service.ts` top to bottom, then try every request in `requests.http`
+- [ ] *(You)* Exercise: add `GET /api/trips/:id/next-stop` that returns the name of the auto's next stop
+
+**You'll learn**
+- Keeping business rules in one place (a "service" file)
+- Step-by-step status rules (a "state machine")
+- What happens when two requests change the same data at once, and how to make it safe
+
+---
+
+## Weekend 3 — Driver screen
+
+**Goal:** A driver can run a whole trip from their phone.
+
+**Tasks**
+- [ ] `/driver` page: pick route, enter name and vehicle number, start trip
+- [ ] Big buttons: **+1 seat**, **−1**, **Depart**, **Next stop**, **Complete**
+- [ ] Easy to use with one hand (test with the phone view in Chrome)
+
+**You'll learn**
+- Forms and buttons in Next.js that call your API
+- Updating the screen instantly before the server answers
+
+---
+
+## Weekend 4 — Live updates
+
+**Goal:** When a driver taps "+1 seat", every passenger looking at that route sees it instantly, without refreshing.
+
+**Tasks**
+- [ ] Add Socket.IO to the server
+- [ ] One "channel" per route, so passengers only get updates for their route
+- [ ] Passenger page `/route/NDG-BLP`: autos loading, seats left, autos on the way
+
+**You'll learn**
+- How live apps push data (WebSockets)
+- Designing events like `trip:updated`
+- Handling a phone that loses connection and comes back
+
+---
+
+## Weekend 5 — Waiting passengers + map
+
+**Goal:** Passengers can say "I'm waiting at MVSR College", and drivers see how many people wait at each stop. Everything shows on a map.
+
+**Tasks**
+- [ ] "I'm waiting here" button for passengers
+- [ ] Drivers see the waiting count per stop
+- [ ] Waiting requests disappear automatically after 15 minutes
+- [ ] Map of the route with stops and autos (Leaflet + OpenStreetMap, free)
+
+**You'll learn**
+- Making MongoDB delete old data by itself (TTL index)
+- Showing data on a map
+
+---
+
+## Weekend 6 — Simulator
+
+**Goal:** A script creates fake autos and passengers so the app looks alive, even with no real drivers.
+
+**Tasks**
+- [ ] Script that runs fake autos: they fill up, depart, move stop to stop
+- [ ] Fake passengers appear at stops
+- [ ] Settings for how many autos and how fast
 - [ ] Record a demo video for your resume / LinkedIn
 
-Learn: writing load generators, timers, using your own API as a client.
+**You'll learn**
+- Writing a program that uses your own API like a real user
+- This becomes your load-testing tool in Phase 2
 
-### Weekend 7 — Auth
-- [ ] Phone + OTP login (mock OTP `1234` in dev), JWT in httpOnly cookie
-- [ ] Roles: `driver`, `passenger`; only the trip's driver can change it
-- [ ] Rate-limit OTP requests
+---
 
-Learn: JWT, cookies, middleware, authorization vs authentication.
+## Weekend 7 — Login
 
-### Weekend 8 — Tests + deploy
-- [ ] Vitest + Supertest for the trip service and API (use `mongodb-memory-server`)
-- [ ] Deploy: MongoDB Atlas, API on Render/Railway, web on Vercel
-- [ ] GitHub Actions: typecheck + test on every push
+**Goal:** Drivers and passengers log in with their phone number. Only the driver of a trip can change it.
 
-Learn: testing, CI, environment config, production deployment.
+**Tasks**
+- [ ] Phone number + OTP login (in development the OTP is always `1234`)
+- [ ] Keep users logged in safely (JWT in a cookie)
+- [ ] Two roles: driver and passenger
+- [ ] Limit how often someone can request an OTP
 
-## Phase 2 — Scale and system design (later)
+**You'll learn**
+- The difference between "who are you" (authentication) and "what are you allowed to do" (authorization)
+- How login tokens and cookies work
 
-- Redis: live trip state, Socket.IO Redis adapter → run 2+ API instances
-- Docker + docker-compose for the whole stack
-- BullMQ job queue for "your auto leaves in 2 min" notifications
-- k6 load tests using the simulator; find and fix the bottleneck
-- Structured logging (pino), metrics, health checks
-- Write an architecture doc: diagram, tradeoffs, "why Mongo, and where it hurt"
+---
+
+## Weekend 8 — Tests + put it online
+
+**Goal:** The app is live on the internet with a link you can put on your resume.
+
+**Tasks**
+- [ ] Automated tests for trip rules and the API
+- [ ] Database on MongoDB Atlas, API on Render or Railway, website on Vercel (all free tiers)
+- [ ] GitHub runs the checks automatically on every push
+
+**You'll learn**
+- Writing tests that catch bugs before users do
+- Deploying a full-stack app
+- Automatic checks (CI)
+
+---
+
+# Phase 2 — Make it scale (later)
+
+Each item is a real system design topic you can talk about in interviews, using your own project.
+
+| Topic | What it means in plain words |
+| --- | --- |
+| Redis | A super-fast memory store for live auto positions; lets you run 2+ servers at once |
+| Docker | Package the whole app so it runs the same on any machine |
+| Job queue (BullMQ) | Send "your auto leaves in 2 min" alerts in the background |
+| Load testing (k6) | Use the simulator to throw thousands of fake users at the app, find what breaks, fix it |
+| Logging and monitoring | See what the app is doing and catch errors in production |
+| Architecture write-up | A diagram plus the reasons for each choice, e.g. "why MongoDB, and where it hurt" |

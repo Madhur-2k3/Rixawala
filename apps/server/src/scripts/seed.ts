@@ -1,20 +1,32 @@
-// Seeds Route Zero: Secunderabad Station -> Ameerpet.
+// Seeds Route Zero: Nadergul Stand -> MVSR -> Gandhi Nagar -> Badangpet ->
+// Lenin Nagar -> Balapur X Road.
 // Run with: npm run seed  (from the repo root)
 //
-// Coordinates are approximate and fares are PLACEHOLDERS.
-// Replace them with real values once you've checked the route on the ground.
+// WARNING: this DELETES all stops, routes and trips first, then reloads them.
+//
+// Coordinates come from OpenStreetMap (Nominatim) unless marked CHECK.
+// Fares are PLACEHOLDERS — replace them with the real per-seat fares.
 import { connectDB, disconnectDB } from "../db/connect";
 import { Stop } from "../models/Stop";
 import { Route } from "../models/Route";
 import { Trip } from "../models/Trip";
 
+const ROUTE_CODE = "NDG-BLP";
+const ROUTE_NAME = "Nadergul → Balapur X Road (via MVSR, Badangpet)";
+
+// In route order. `fare` = per-seat fare (INR) from the first stop.
 const stops = [
-  { name: "Secunderabad Station", isStand: true, lat: 17.4344, lng: 78.5013, fare: 0 },
-  { name: "Paradise", isStand: false, lat: 17.4433, lng: 78.4875, fare: 10 },
-  { name: "Rasoolpura", isStand: true, lat: 17.4446, lng: 78.4813, fare: 15 },
-  { name: "Prakash Nagar", isStand: false, lat: 17.4449, lng: 78.4699, fare: 15 },
-  { name: "Begumpet", isStand: false, lat: 17.4447, lng: 78.4627, fare: 20 },
-  { name: "Ameerpet", isStand: true, lat: 17.4375, lng: 78.4482, fare: 25 },
+  { name: "Nadergul Stand", isStand: true, lat: 17.2746364, lng: 78.5399456, fare: 0 },
+  { name: "MVSR Engineering College", isStand: false, lat: 17.2814455, lng: 78.5396206, fare: 10 },
+  { name: "Gandhi Nagar", isStand: false, lat: 17.2904136, lng: 78.5301459, fare: 15 },
+  // CHECK: OpenStreetMap has no single "Badangpet" point; this is a spot on
+  // Badangpet Road (Shiva Sai Nagar). Move it to where the auto actually stops.
+  { name: "Badangpet", isStand: false, lat: 17.3020944, lng: 78.5261354, fare: 15 },
+  // CHECK: OpenStreetMap's "Lenin Nagar" point sits north of Badangpet Road;
+  // the auto stop may be at a different spot.
+  { name: "Lenin Nagar", isStand: false, lat: 17.3178569, lng: 78.5270997, fare: 20 },
+  // CHECK: this is Balapur village's centre; the crossroads may be slightly off.
+  { name: "Balapur X Road", isStand: true, lat: 17.3096061, lng: 78.4999427, fare: 25 },
 ];
 
 async function seed() {
@@ -32,12 +44,12 @@ async function seed() {
   );
 
   await Route.create({
-    code: "SEC-AMP",
-    name: "Secunderabad Station → Ameerpet",
+    code: ROUTE_CODE,
+    name: ROUTE_NAME,
     stops: created.map((stop, i) => ({ stop: stop._id, order: i, fareFromStart: stops[i].fare })),
   });
 
-  console.log(`Seeded ${created.length} stops and 1 route (SEC-AMP).`);
+  console.log(`Seeded ${created.length} stops and 1 route (${ROUTE_CODE}).`);
   await disconnectDB();
 }
 

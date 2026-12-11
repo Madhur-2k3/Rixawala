@@ -1,7 +1,7 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 // A Stop is a physical place where shared autos pick up / drop passengers.
-// Stops live in their own collection because one stop (e.g. Paradise)
+// Stops live in their own collection because one stop (e.g. Badangpet)
 // is shared by many routes.
 const stopSchema = new Schema(
   {

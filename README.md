@@ -44,7 +44,7 @@ Prerequisites: Node 20+, MongoDB running on `127.0.0.1:27017` (local install or 
 npm install                      # installs both apps (npm workspaces)
 cp apps/server/.env.example apps/server/.env
 cp apps/web/.env.example apps/web/.env.local
-npm run seed                     # loads the Secunderabad → Ameerpet route
+npm run seed                     # loads the Nadargul → Balapur route
 npm run dev                      # API on :4000, web on :3000
 ```
 
@@ -54,4 +54,4 @@ npm run dev                      # API on :4000, web on :3000
 | --- | --- | --- |
 | GET | `/api/health` | Server and DB status |
 | GET | `/api/routes` | All active routes with stops |
-| GET | `/api/routes/:code` | One route, e.g. `SEC-AMP` |
+| GET | `/api/routes/:code` | One route, e.g. `NDG-BLP` |
