@@ -11,7 +11,7 @@ A weekend learning project: MERN + TypeScript first, system design later. See [d
 | Frontend | Next.js 15 (App Router), React 19, Tailwind CSS 4 |
 | Backend | Node.js, Express 5, TypeScript |
 | Database | MongoDB + Mongoose |
-| Real-time (planned) | Socket.IO |
+| Real-time | Socket.IO |
 | Validation | Zod |
 
 ## Project structure
@@ -48,7 +48,21 @@ npm run seed                     # loads the Nadargul → Balapur route
 npm run dev                      # API on :4000, web on :3000
 ```
 
-Pages: `http://localhost:3000` (home) and `http://localhost:3000/driver` (driver screen).
+Pages:
+- `http://localhost:3000`: home (routes)
+- `http://localhost:3000/driver`: driver screen
+- `http://localhost:3000/route/NDG-BLP`: live passenger view
+
+Watch live events in a terminal: `npm run watch` (or `npm run watch -- <ROUTE_CODE>`).
+
+## Live updates (Socket.IO)
+
+| Direction | Event | Payload |
+| --- | --- | --- |
+| client → server | `route:join` | route code, e.g. `"NDG-BLP"` |
+| client → server | `route:leave` | route code |
+| server → client | `route:snapshot` | `{ routeCode, trips }`, active trips right after joining |
+| server → client | `trip:updated` | the full trip, after any change |
 
 ## Test on your phone
 

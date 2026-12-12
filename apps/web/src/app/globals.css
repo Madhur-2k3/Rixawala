@@ -10,6 +10,17 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* `animate-flash` = brief yellow glow when a live update arrives */
+  --animate-flash: flash 1.2s ease-out;
+}
+
+@keyframes flash {
+  from {
+    background-color: #fde047;
+  }
+  to {
+    background-color: transparent;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
