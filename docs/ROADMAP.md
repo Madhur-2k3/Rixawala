@@ -21,8 +21,8 @@ Each weekend below answers three questions:
 | 1 | Foundation + first API | ✅ Done |
 | 2 | Trips (start, add seats, depart) | ✅ Done |
 | 3 | Driver screen | ✅ Done |
-| 4 | Live updates | ⬜ Next |
-| 5 | Waiting passengers + map | ⬜ |
+| 4 | Live updates | ✅ Done |
+| 5 | Waiting passengers + map | ⬜ Next |
 | 6 | Simulator (fake autos) | ⬜ |
 | 7 | Login | ⬜ |
 | 8 | Tests + put it online | ⬜ |
@@ -102,14 +102,18 @@ LOADING  →  DEPARTED  →  COMPLETED
 
 ---
 
-## Weekend 4 — Live updates
+## Weekend 4 — Live updates ✅
 
 **Goal:** When a driver taps "+1 seat", every passenger looking at that route sees it instantly, without refreshing.
 
 **Tasks**
-- [ ] Add Socket.IO to the server
-- [ ] One "channel" per route, so passengers only get updates for their route
-- [ ] Passenger page `/route/NDG-BLP`: autos loading, seats left, autos on the way
+- [x] Add Socket.IO to the server
+- [x] One "channel" (room) per route, so passengers only get updates for their route
+- [x] Passenger page `/route/NDG-BLP`: autos loading, seats left, autos on the way
+- [x] Snapshot on join + automatic re-join after reconnect
+- [x] `npm run watch` prints live events in the terminal
+- [ ] *(You)* Open the driver screen and the passenger page side by side, tap +1, watch it change
+- [x] Driver screen is live too: changes from another phone show up, remote complete/cancel returns to Start
 
 **You'll learn**
 - How live apps push data (WebSockets)

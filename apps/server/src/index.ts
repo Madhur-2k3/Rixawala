@@ -2,14 +2,16 @@ import { createServer } from "node:http";
 import { env } from "./config/env";
 import { connectDB, disconnectDB } from "./db/connect";
 import { createApp } from "./app";
+import { initRealtime } from "./realtime/socket";
 
 async function main() {
   await connectDB();
 
   const app = createApp();
-  // We create the HTTP server ourselves (instead of app.listen) because
-  // Socket.IO will attach to this same server in Weekend 4.
+  // We create the HTTP server ourselves (instead of app.listen) so that
+  // Express (REST) and Socket.IO (live updates) share the same port.
   const server = createServer(app);
+  const io = initRealtime(server);
 
   server.listen(env.PORT, () => {
     console.log(`API running on http://localhost:${env.PORT}`);
@@ -18,7 +20,7 @@ async function main() {
   // Close connections cleanly on Ctrl+C / container stop.
   const shutdown = async (signal: string) => {
     console.log(`${signal} received, shutting down...`);
-    server.close();
+    await io.close(); // disconnects sockets AND closes the HTTP server
     await disconnectDB();
     process.exit(0);
   };

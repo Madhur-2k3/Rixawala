@@ -56,6 +56,12 @@ export default async function Home() {
                 </li>
               ))}
             </ol>
+            <Link
+              href={`/route/${route.code}`}
+              className="mt-4 block rounded-lg bg-gray-900 p-3 text-center font-semibold text-white"
+            >
+              See live autos →
+            </Link>
           </li>
         ))}
       </ul>

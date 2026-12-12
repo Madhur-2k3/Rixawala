@@ -4,6 +4,7 @@
 // the simulator, or tests, without copying code.
 import { Route, Trip, TRIP_STATUSES, ACTIVE_STATUSES, type TripStatus } from "../models";
 import { HttpError } from "../middleware/errorHandler";
+import { tripEvents } from "../events/tripEvents";
 
 // ---------------------------------------------------------------------------
 // State machine: which status can move to which.
@@ -25,6 +26,15 @@ const TIMESTAMP_FIELD: Partial<Record<TripStatus, string>> = {
 // Every trip we send back includes these route fields, so the client always
 // gets the SAME shape whether it started, read or updated a trip.
 const ROUTE_FIELDS = "code name";
+
+// Announce that a trip changed (anyone listening, e.g. Socket.IO, reacts),
+// then hand the trip back so callers can `return notify(updated)`.
+function notify<T extends { route: unknown }>(trip: T): T {
+  // `route` is populated with { code, name } by the queries in this file.
+  const routeCode = (trip.route as { code?: string } | null)?.code;
+  if (routeCode) tripEvents.emit("trip:changed", { routeCode, trip });
+  return trip;
+}
 
 // Fetch a trip or throw 404. Used to explain WHY an update didn't happen.
 async function getTripOrThrow(id: string) {
@@ -53,7 +63,7 @@ export async function startTrip(input: {
       capacity: input.capacity,
       stopCount: route.stops.length,
     });
-    return getTrip(String(trip._id)); // re-read with the route filled in
+    return notify(await getTrip(String(trip._id))); // re-read with the route filled in
   } catch (err) {
     // 11000 = MongoDB "duplicate key" error. Our partial unique index on
     // vehicleNumber fires when this auto already has an active trip.
@@ -126,7 +136,7 @@ export async function changeSeats(id: string, delta: number) {
     .populate("route", ROUTE_FIELDS)
     .lean();
 
-  if (updated) return updated;
+  if (updated) return notify(updated);
 
   // Nothing matched. Load the trip to give a helpful error message.
   const trip = await getTripOrThrow(id);
@@ -159,7 +169,7 @@ async function moveTo(id: string, to: TripStatus) {
     .populate("route", ROUTE_FIELDS)
     .lean();
 
-  if (updated) return updated;
+  if (updated) return notify(updated);
 
   const trip = await getTripOrThrow(id);
   throw new HttpError(409, `Can't move a ${trip.status} trip to ${to}`);
@@ -183,7 +193,7 @@ export async function advanceTrip(id: string) {
     .populate("route", ROUTE_FIELDS)
     .lean();
 
-  if (updated) return updated;
+  if (updated) return notify(updated);
 
   const trip = await getTripOrThrow(id);
   if (trip.status !== "DEPARTED") {

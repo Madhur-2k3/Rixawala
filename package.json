@@ -10,6 +10,7 @@
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "seed": "npm run seed -w server",
+    "watch": "npm run watch -w server --",
     "build": "npm run build -w server && npm run build -w web"
   },
   "devDependencies": {

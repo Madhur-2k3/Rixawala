@@ -30,6 +30,7 @@ export type Trip = {
   currentStopIndex: number;
   stopCount: number;
   createdAt: string;
+  updatedAt: string;
   departedAt?: string;
   completedAt?: string;
   cancelledAt?: string;

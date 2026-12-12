@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api, type Route, type Trip } from "@/lib/api";
 
 type Props = {
@@ -8,16 +8,16 @@ type Props = {
   route?: Route; // full route with stop names (may be missing if it was added after page load)
   updateTrip: (fn: (t: Trip) => Trip) => void;
   onFinished: (trip: Trip) => void;
+  // How many seat requests are still waiting for the server. Owned by
+  // DriverApp, because its live-update listener needs to see it too.
+  pendingSeatRequests: { current: number };
 };
 
 type Action = "depart" | "advance" | "complete" | "cancel";
 
-export default function TripControls({ trip, route, updateTrip, onFinished }: Props) {
+export default function TripControls({ trip, route, updateTrip, onFinished, pendingSeatRequests }: Props) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // How many seat requests are still waiting for the server.
-  // useRef = a value that survives re-renders but doesn't cause one.
-  const pendingSeatRequests = useRef(0);
 
   const stopNames = route?.stops.map((s) => s.stop.name) ?? [];
   const stopName = (i: number) => stopNames[i] ?? `Stop ${i + 1}`;
