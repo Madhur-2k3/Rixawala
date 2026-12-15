@@ -3,7 +3,7 @@
 // button clicks and localStorage.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Route, type Trip } from "@/lib/api";
+import { api, ApiError, type Route, type Trip } from "@/lib/api";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/storage";
 import { useLiveRoute, type ConnectionStatus } from "@/hooks/useLiveRoute";
 import { useNow } from "@/hooks/useNow";
@@ -57,6 +57,14 @@ export default function DriverApp({ routes }: { routes: Route[] }) {
     setTrip(null);
   }, []);
 
+  // The server says this trip doesn't exist any more (404), e.g. after
+  // `npm run seed` wiped the database. Nothing to cancel: just start over.
+  const handleGone = useCallback(() => {
+    writeStorage(STORAGE_KEYS.tripId, null);
+    setNotice("That trip no longer exists on the server. Start a new one.");
+    setTrip(null);
+  }, []);
+
   // Keep our trip in sync with changes made ELSEWHERE (another phone,
   // requests.http, the simulator later...).
   useEffect(() => {
@@ -83,11 +91,15 @@ export default function DriverApp({ routes }: { routes: Route[] }) {
       .then((t) => {
         if (!ignore && !isActive(t)) handleFinished(t);
       })
-      .catch(() => {});
+      .catch((err) => {
+        // 404 = deleted. Other errors (server down...) = keep the trip and
+        // check again on the next update.
+        if (!ignore && err instanceof ApiError && err.status === 404) handleGone();
+      });
     return () => {
       ignore = true; // the effect re-ran or unmounted: drop this old answer
     };
-  }, [liveTrips, loaded, trip, handleFinished]);
+  }, [liveTrips, loaded, trip, handleFinished, handleGone]);
 
   // Lets child components change the trip based on its CURRENT value,
   // which matters when several taps happen quickly (see TripControls).
@@ -110,6 +122,7 @@ export default function DriverApp({ routes }: { routes: Route[] }) {
           route={routes.find((r) => r.code === trip.route.code)}
           updateTrip={updateTrip}
           onFinished={handleFinished}
+          onGone={handleGone}
           pendingSeatRequests={pendingSeatRequests}
           waitingCounts={countWaiting(waiting, trip.stopCount, now)}
         />

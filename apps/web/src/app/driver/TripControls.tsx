@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { api, type Route, type Trip } from "@/lib/api";
+import { api, ApiError, type Route, type Trip } from "@/lib/api";
 
 type Props = {
   trip: Trip;
   route?: Route; // full route with stop names (may be missing if it was added after page load)
   updateTrip: (fn: (t: Trip) => Trip) => void;
   onFinished: (trip: Trip) => void;
+  onGone: () => void; // the trip was deleted on the server (404)
   // How many seat requests are still waiting for the server. Owned by
   // DriverApp, because its live-update listener needs to see it too.
   pendingSeatRequests: { current: number };
@@ -17,7 +18,7 @@ type Props = {
 
 type Action = "depart" | "advance" | "complete" | "cancel";
 
-export default function TripControls({ trip, route, updateTrip, onFinished, pendingSeatRequests, waitingCounts }: Props) {
+export default function TripControls({ trip, route, updateTrip, onFinished, onGone, pendingSeatRequests, waitingCounts }: Props) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +46,7 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
       if (pendingSeatRequests.current === 0) updateTrip(() => saved);
     } catch (err) {
       pendingSeatRequests.current -= 1;
+      if (err instanceof ApiError && err.status === 404) return onGone();
       updateTrip((t) => ({ ...t, seatsFilled: t.seatsFilled - delta })); // step 3: undo
       setError(err instanceof Error ? err.message : "Couldn't update seats");
     }
@@ -61,6 +63,7 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
       if (updated.status === "COMPLETED" || updated.status === "CANCELLED") onFinished(updated);
       else updateTrip(() => updated);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return onGone();
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(null);
