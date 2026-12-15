@@ -1,13 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route, Trip } from "@/lib/api";
-import { useRouteTrips, type ConnectionStatus } from "@/hooks/useRouteTrips";
+import { useLiveRoute, type ConnectionStatus } from "@/hooks/useLiveRoute";
+import { useNow } from "@/hooks/useNow";
+import { countWaiting } from "@/lib/waiting";
+import WaitingCard from "./WaitingCard";
+
+// Leaflet only works in the browser (it uses `window` as soon as it loads),
+// so we skip it during server rendering and load it after the page appears.
+const RouteMap = dynamic(() => import("./RouteMap"), {
+  ssr: false,
+  loading: () => <div className="h-72 animate-pulse rounded-2xl bg-gray-100" />,
+});
 
 export default function LiveRoute({ route }: { route: Route }) {
-  const { trips, status, loaded } = useRouteTrips(route.code);
-  const now = useNow(30_000); // re-render every 30s so "waiting 4 min" stays fresh
+  const { trips, waiting, status, loaded } = useLiveRoute(route.code);
+  // Re-render every 15s so "waiting 4 min" stays fresh and expired wait
+  // requests drop out of the counts.
+  const now = useNow(15_000);
+  const waitingCounts = countWaiting(waiting, route.stops.length, now);
 
   const stopName = (i: number) => route.stops[i]?.stop.name ?? `Stop ${i + 1}`;
   const loading = trips.filter((t) => t.status === "LOADING"); // oldest first = leaves next
@@ -22,6 +35,10 @@ export default function LiveRoute({ route }: { route: Route }) {
         </div>
         <h1 className="mt-2 text-2xl font-bold leading-tight">{route.name}</h1>
       </header>
+
+      <div className="mb-6">
+        <WaitingCard route={route} now={now} />
+      </div>
 
       {!loaded ? (
         <p className="py-10 text-center text-gray-500">Connecting to live updates…</p>
@@ -73,6 +90,9 @@ export default function LiveRoute({ route }: { route: Route }) {
           {/* Where every auto is on the route */}
           <section>
             <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Route</h2>
+            <div className="mb-4">
+              <RouteMap route={route} trips={trips} waitingCounts={waitingCounts} />
+            </div>
             <ol className="relative ml-2 border-l-2 border-gray-200">
               {route.stops.map(({ stop, fareFromStart }, i) => {
                 const autosHere = trips.filter((t) => t.currentStopIndex === i);
@@ -80,7 +100,12 @@ export default function LiveRoute({ route }: { route: Route }) {
                   <li key={stop._id} className="relative pb-4 pl-5 last:pb-0">
                     <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-gray-400" />
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium">{stop.name}</span>
+                      <span className="font-medium">
+                        {stop.name}
+                        {waitingCounts[i] > 0 && (
+                          <span className="ml-2 text-sm font-semibold text-orange-600">👤 {waitingCounts[i]} waiting</span>
+                        )}
+                      </span>
                       <span className="text-sm text-gray-500">₹{fareFromStart}</span>
                     </div>
                     {autosHere.length > 0 && (
@@ -153,16 +178,6 @@ function LiveIndicator({ status }: { status: ConnectionStatus }) {
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-2xl bg-gray-50 p-4 text-center text-sm text-gray-500">{children}</p>;
-}
-
-// Current time that refreshes on an interval (keeps render functions pure).
-function useNow(intervalMs: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
 }
 
 function minutesSince(iso: string, now: number) {

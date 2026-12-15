@@ -22,8 +22,8 @@ Each weekend below answers three questions:
 | 2 | Trips (start, add seats, depart) | ✅ Done |
 | 3 | Driver screen | ✅ Done |
 | 4 | Live updates | ✅ Done |
-| 5 | Waiting passengers + map | ⬜ Next |
-| 6 | Simulator (fake autos) | ⬜ |
+| 5 | Waiting passengers + map | ✅ Done |
+| 6 | Simulator (fake autos) | ⬜ Next |
 | 7 | Login | ⬜ |
 | 8 | Tests + put it online | ⬜ |
 
@@ -122,19 +122,27 @@ LOADING  →  DEPARTED  →  COMPLETED
 
 ---
 
-## Weekend 5 — Waiting passengers + map
+## Weekend 5 — Waiting passengers + map ✅
 
 **Goal:** Passengers can say "I'm waiting at MVSR College", and drivers see how many people wait at each stop. Everything shows on a map.
 
 **Tasks**
-- [ ] "I'm waiting here" button for passengers
-- [ ] Drivers see the waiting count per stop
-- [ ] Waiting requests disappear automatically after 15 minutes
-- [ ] Map of the route with stops and autos (Leaflet + OpenStreetMap, free)
+- [x] "I'm waiting here" card on the passenger page (+ "Still waiting", "Got an auto", change stop)
+- [x] Drivers see the waiting count per stop and "N waiting ahead"
+- [x] Waiting requests disappear automatically after 15 minutes (TTL index)
+- [x] Counts update live (`waiting:updated`), `npm run watch` prints them too
+- [x] Map of the route with stops, waiting badges and autos (Leaflet + OpenStreetMap, free)
+- [ ] *(You)* Read `models/WaitRequest.ts`, then `waiting.service.ts`. Why does the query still filter `expiresAt > now` when MongoDB deletes old requests anyway?
+- [ ] *(You)* Open the passenger page in two windows and the driver screen in a third. Tap "I'm waiting here" and watch both update
+- [ ] *(You)* In Compass, open `waitrequests` → Indexes and find the TTL index. Then wait 15 minutes and watch the document vanish
+- [x] Exercise: "📍 Pick my nearest stop" button (`navigator.geolocation` + `/api/stops/nearby`). It's hidden on `http://192.168.x.x` because geolocation needs `https://` or `localhost`. Fake a location in DevTools → More tools → Sensors
+- [ ] *(You)* Read `lib/location.ts` (callbacks → Promise) and `selectNearestStop` in `WaitingCard.tsx`. Why can't we just use `nearby[0]`?
 
 **You'll learn**
-- Making MongoDB delete old data by itself (TTL index)
-- Showing data on a map
+- Making MongoDB delete old data by itself (TTL index), and its limits: it runs about once a minute and tells nobody
+- Upserts ("update or insert") plus a unique index, so one phone = one wait request
+- Sending the whole list instead of "+1 / −1" events, so a missed event can't leave a screen wrong
+- Showing data on a map: `[lng, lat]` in MongoDB vs `[lat, lng]` in Leaflet, and why Leaflet must load only in the browser (`next/dynamic` with `ssr: false`)
 
 ---
 

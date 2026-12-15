@@ -2,12 +2,13 @@
 // Every component that needs live data uses getSocket(), so we never open
 // two connections by accident.
 import { io, type Socket } from "socket.io-client";
-import { API_URL, type Trip } from "./api";
+import { API_URL, type Trip, type WaitingEntry } from "./api";
 
 // Must match the server's event names (apps/server/src/realtime/socket.ts).
 interface ServerToClientEvents {
-  "route:snapshot": (data: { routeCode: string; trips: Trip[] }) => void;
+  "route:snapshot": (data: { routeCode: string; trips: Trip[]; waiting: WaitingEntry[] }) => void;
   "trip:updated": (trip: Trip) => void;
+  "waiting:updated": (data: { routeCode: string; waiting: WaitingEntry[] }) => void;
 }
 interface ClientToServerEvents {
   "route:join": (routeCode: string) => void;

@@ -1,21 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { api, type Route, type Trip } from "@/lib/api";
+import { api, ApiError, type Route, type Trip } from "@/lib/api";
 
 type Props = {
   trip: Trip;
   route?: Route; // full route with stop names (may be missing if it was added after page load)
   updateTrip: (fn: (t: Trip) => Trip) => void;
   onFinished: (trip: Trip) => void;
+  onGone: () => void; // the trip was deleted on the server (404)
   // How many seat requests are still waiting for the server. Owned by
   // DriverApp, because its live-update listener needs to see it too.
   pendingSeatRequests: { current: number };
+  // How many passengers wait at each stop (index = stop), from live updates.
+  waitingCounts: number[];
 };
 
 type Action = "depart" | "advance" | "complete" | "cancel";
 
-export default function TripControls({ trip, route, updateTrip, onFinished, pendingSeatRequests }: Props) {
+export default function TripControls({ trip, route, updateTrip, onFinished, onGone, pendingSeatRequests, waitingCounts }: Props) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,6 +26,9 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
   const stopName = (i: number) => stopNames[i] ?? `Stop ${i + 1}`;
   const isLastStop = trip.currentStopIndex >= trip.stopCount - 1;
   const seatsLeft = trip.capacity - trip.seatsFilled;
+  // A stop is behind the auto once it has departed and driven past it.
+  const isPassed = (i: number) => trip.status === "DEPARTED" && i < trip.currentStopIndex;
+  const waitingAhead = waitingCounts.reduce((sum, n, i) => (isPassed(i) ? sum : sum + n), 0);
 
   // ---- Seats: OPTIMISTIC update ------------------------------------------
   // 1. Change the number on screen immediately (feels instant to the driver).
@@ -40,6 +46,7 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
       if (pendingSeatRequests.current === 0) updateTrip(() => saved);
     } catch (err) {
       pendingSeatRequests.current -= 1;
+      if (err instanceof ApiError && err.status === 404) return onGone();
       updateTrip((t) => ({ ...t, seatsFilled: t.seatsFilled - delta })); // step 3: undo
       setError(err instanceof Error ? err.message : "Couldn't update seats");
     }
@@ -56,6 +63,7 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
       if (updated.status === "COMPLETED" || updated.status === "CANCELLED") onFinished(updated);
       else updateTrip(() => updated);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return onGone();
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(null);
@@ -139,10 +147,16 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
 
       {/* Stop list */}
       <section>
-        <h3 className="mb-2 text-sm font-medium text-gray-500">Route</h3>
+        <h3 className="mb-2 flex justify-between text-sm font-medium text-gray-500">
+          <span>Route</span>
+          {waitingAhead > 0 && (
+            <span className="font-semibold text-orange-600">{waitingAhead} waiting ahead</span>
+          )}
+        </h3>
         <ol className="space-y-1">
           {Array.from({ length: trip.stopCount }, (_, i) => {
-            const passed = trip.status === "DEPARTED" && i < trip.currentStopIndex;
+            const passed = isPassed(i);
+            const waiting = waitingCounts[i] ?? 0;
             const current = i === trip.currentStopIndex;
             return (
               <li
@@ -157,7 +171,11 @@ export default function TripControls({ trip, route, updateTrip, onFinished, pend
                   }`}
                 />
                 <span className="flex-1">{stopName(i)}</span>
-                {/* Weekend 5: show "3 waiting" here */}
+                {waiting > 0 && !passed && (
+                  <span className="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white">
+                    👤 {waiting} waiting
+                  </span>
+                )}
               </li>
             );
           })}

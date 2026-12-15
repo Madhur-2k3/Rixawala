@@ -56,3 +56,24 @@ POST {{api}}/trips/{{tripId}}/complete
 
 ### Cancel the trip
 POST {{api}}/trips/{{tripId}}/cancel
+
+### ---- Waiting passengers (Weekend 5) ----
+# stopIndex = position in the route (0 = Nadergul Stand, 1 = MVSR, ...).
+# deviceId = any 8-64 letters/digits/dashes; the browser makes a random one.
+# Watch the counts change live with: npm run watch
+
+### "I'm waiting at MVSR" (send again to restart the 15 minutes, or change stopIndex to move)
+POST {{api}}/waiting
+Content-Type: application/json
+
+{
+  "routeCode": "NDG-BLP",
+  "stopIndex": 1,
+  "deviceId": "test-phone-1"
+}
+
+### Who's waiting on NDG-BLP (expired requests are left out)
+GET {{api}}/waiting?route=NDG-BLP
+
+### "Got an auto": stop waiting
+DELETE {{api}}/waiting/test-phone-1?route=NDG-BLP
