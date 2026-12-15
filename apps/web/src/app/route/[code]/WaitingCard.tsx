@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { api, type Route } from "@/lib/api";
 import { getDeviceId, readStorage, writeStorage, STORAGE_KEYS } from "@/lib/storage";
-import { canUseLocation, getCurrentPosition } from "@/lib/location";
+import { canUseLocation, distanceInMetres, formatDistance, getCurrentPosition } from "@/lib/location";
 
 // What this phone remembers about its own request, so a page refresh
 // still shows "You're waiting at ...".
@@ -29,6 +29,8 @@ export default function WaitingCard({ route, now }: { route: Route; now: number 
   // "Nearest stop" button. Its own busy flag, so "I'm waiting here" doesn't show "…".
   const [locating, setLocating] = useState(false);
   const [canLocate, setCanLocate] = useState(false);
+  // "📍 Nearest: ISB Road · about 1.5 km away", shown after the button finds a stop.
+  const [suggestion, setSuggestion] = useState<string | null>(null);
 
   // localStorage only exists in the browser, so read it after the first render.
   useEffect(() => {
@@ -73,8 +75,10 @@ export default function WaitingCard({ route, now }: { route: Route; now: number 
   async function selectNearestStop() {
     setLocating(true);
     setError(null);
+    setSuggestion(null);
     try {
-      const { lat, lng } = await getCurrentPosition();
+      const here = await getCurrentPosition();
+      const { lat, lng } = here;
       const nearby = await api.nearbyStops(lat, lng); // closest first
 
       // The API returns Stop documents (with _id), but the dropdown needs a
@@ -87,6 +91,10 @@ export default function WaitingCard({ route, now }: { route: Route; now: number 
 
       if (index !== undefined) {
         setStopIndex(index);
+        const { stop } = pickupStops[index];
+        const [stopLng, stopLat] = stop.location.coordinates; // [lng, lat]!
+        const away = distanceInMetres(here, { lat: stopLat, lng: stopLng });
+        setSuggestion(`📍 Nearest: ${stop.name} · about ${formatDistance(away)} away`);
       } else {
         // Nothing to pick. Say why if the passenger stands at the last stop.
         const lastStop = route.stops[route.stops.length - 1].stop;
@@ -152,7 +160,10 @@ export default function WaitingCard({ route, now }: { route: Route; now: number 
             <select
               id="wait-stop"
               value={stopIndex}
-              onChange={(e) => setStopIndex(Number(e.target.value))}
+              onChange={(e) => {
+                setStopIndex(Number(e.target.value));
+                setSuggestion(null); // they picked by hand: the suggestion no longer matches
+              }}
               className="min-w-0 flex-1 rounded-xl border border-orange-200 bg-white px-3 py-3"
             >
               {pickupStops.map(({ stop }, i) => (
@@ -167,6 +178,7 @@ export default function WaitingCard({ route, now }: { route: Route; now: number 
               {busy ? "…" : "I'm waiting here"}
             </button>
           </div>
+          {suggestion && <p className="mt-2 text-sm font-semibold text-orange-900">{suggestion}</p>}
           {canLocate && (
             <button
               onClick={selectNearestStop}

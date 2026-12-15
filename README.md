@@ -30,7 +30,7 @@ rixawala/
 │   │       ├── events/bus.ts   in-process events (service → Socket.IO)
 │   │       ├── realtime/       Socket.IO rooms and events
 │   │       ├── middleware/     error handling
-│   │       ├── scripts/seed.ts seeds Route Zero
+│   │       ├── scripts/seed.ts seeds the routes
 │   │       ├── app.ts          builds the Express app
 │   │       └── index.ts        starts the HTTP server
 │   └── web/                    Next.js app (passenger + driver UI)
@@ -49,14 +49,14 @@ Prerequisites: Node 20+, MongoDB running on `127.0.0.1:27017` (local install or 
 npm install                      # installs both apps (npm workspaces)
 cp apps/server/.env.example apps/server/.env
 cp apps/web/.env.example apps/web/.env.local
-npm run seed                     # loads the Nadargul → Balapur route
+npm run seed                     # loads the routes (Nadergul → Balapur, Raidurg → Wipro Circle)
 npm run dev                      # API on :4000, web on :3000
 ```
 
 Pages:
 - `http://localhost:3000`: home (routes)
 - `http://localhost:3000/driver`: driver screen
-- `http://localhost:3000/route/NDG-BLP`: live passenger view
+- `http://localhost:3000/route/NDG-BLP` and `/route/RDG-WPC`: live passenger view
 
 Watch live events in a terminal: `npm run watch` (or `npm run watch -- <ROUTE_CODE>`).
 

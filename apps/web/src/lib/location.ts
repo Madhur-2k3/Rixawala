@@ -22,6 +22,23 @@ export function getCurrentPosition(): Promise<{ lat: number; lng: number }> {
   });
 }
 
+// Straight-line distance in metres between two points ("haversine" formula:
+// the Earth is a ball, so we can't use plain Pythagoras over long distances).
+// The real walk is longer, because roads aren't straight.
+export function distanceInMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6_371_000; // Earth's radius in metres
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// 350 -> "350 m", 1480 -> "1.5 km"
+export function formatDistance(metres: number): string {
+  return metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`;
+}
+
 // Turn the browser's error codes into words a passenger understands.
 function locationErrorMessage(err: GeolocationPositionError): string {
   switch (err.code) {
