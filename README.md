@@ -13,6 +13,7 @@ A weekend learning project: MERN + TypeScript first, system design later. See [d
 | Database | MongoDB + Mongoose |
 | Real-time | Socket.IO |
 | Validation | Zod |
+| Map | Leaflet + OpenStreetMap tiles |
 
 ## Project structure
 
@@ -23,8 +24,11 @@ rixawala/
 │   │   └── src/
 │   │       ├── config/env.ts   validated environment variables
 │   │       ├── db/connect.ts   MongoDB connection
-│   │       ├── models/         Stop, Route, Trip (Mongoose)
+│   │       ├── models/         Stop, Route, Trip, WaitRequest (Mongoose)
 │   │       ├── routes/         HTTP endpoints
+│   │       ├── services/       business rules (trips, waiting)
+│   │       ├── events/bus.ts   in-process events (service → Socket.IO)
+│   │       ├── realtime/       Socket.IO rooms and events
 │   │       ├── middleware/     error handling
 │   │       ├── scripts/seed.ts seeds Route Zero
 │   │       ├── app.ts          builds the Express app
@@ -32,7 +36,8 @@ rixawala/
 │   └── web/                    Next.js app (passenger + driver UI)
 │       └── src/
 │           ├── app/            pages
-│           └── lib/api.ts      typed API client
+│           ├── hooks/          useLiveRoute (live trips + waiting), useNow
+│           └── lib/            API client, socket, localStorage helpers
 └── docs/ROADMAP.md
 ```
 
@@ -61,8 +66,11 @@ Watch live events in a terminal: `npm run watch` (or `npm run watch -- <ROUTE_CO
 | --- | --- | --- |
 | client → server | `route:join` | route code, e.g. `"NDG-BLP"` |
 | client → server | `route:leave` | route code |
-| server → client | `route:snapshot` | `{ routeCode, trips }`, active trips right after joining |
+| server → client | `route:snapshot` | `{ routeCode, trips, waiting }`, right after joining |
 | server → client | `trip:updated` | the full trip, after any change |
+| server → client | `waiting:updated` | `{ routeCode, waiting }`, the whole waiting list, after any change |
+
+`waiting` is a list of `{ stopIndex, expiresAt }`. MongoDB deletes expired wait requests by itself (TTL index), but silently and up to a minute late, so screens skip entries whose `expiresAt` has passed.
 
 ## Test on your phone
 
@@ -95,3 +103,6 @@ Put both files back to `localhost` when you're done.
 | GET | `/api/trips/:id` | One trip |
 | PATCH | `/api/trips/:id/seats` | `{ "delta": 1 }` or `{ "delta": -1 }` |
 | POST | `/api/trips/:id/depart` · `/advance` · `/complete` · `/cancel` | Move the trip forward |
+| POST | `/api/waiting` | `{ routeCode, stopIndex, deviceId }`: "I'm waiting here" for 15 min (again = restart / move) |
+| GET | `/api/waiting?route=` | Live wait requests: `[{ stopIndex, expiresAt }]` |
+| DELETE | `/api/waiting/:deviceId?route=` | Stop waiting |

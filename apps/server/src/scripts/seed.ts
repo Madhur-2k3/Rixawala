@@ -2,7 +2,7 @@
 // Lenin Nagar -> Balapur X Road.
 // Run with: npm run seed  (from the repo root)
 //
-// WARNING: this DELETES all stops, routes and trips first, then reloads them.
+// WARNING: this DELETES all stops, routes, trips and wait requests first, then reloads them.
 //
 // Coordinates come from OpenStreetMap (Nominatim) unless marked CHECK.
 // Fares are PLACEHOLDERS — replace them with the real per-seat fares.
@@ -10,6 +10,7 @@ import { connectDB, disconnectDB } from "../db/connect";
 import { Stop } from "../models/Stop";
 import { Route } from "../models/Route";
 import { Trip } from "../models/Trip";
+import { WaitRequest } from "../models/WaitRequest";
 
 const ROUTE_CODE = "NDG-BLP";
 const ROUTE_NAME = "Nadergul → Balapur X Road (via MVSR, Badangpet)";
@@ -33,7 +34,12 @@ async function seed() {
   await connectDB();
 
   console.log("Clearing old data...");
-  await Promise.all([Trip.deleteMany({}), Route.deleteMany({}), Stop.deleteMany({})]);
+  await Promise.all([
+    Trip.deleteMany({}),
+    WaitRequest.deleteMany({}),
+    Route.deleteMany({}),
+    Stop.deleteMany({}),
+  ]);
 
   const created = await Stop.insertMany(
     stops.map((s) => ({

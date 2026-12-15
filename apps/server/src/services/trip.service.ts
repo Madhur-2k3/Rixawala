@@ -4,7 +4,7 @@
 // the simulator, or tests, without copying code.
 import { Route, Trip, TRIP_STATUSES, ACTIVE_STATUSES, type TripStatus } from "../models";
 import { HttpError } from "../middleware/errorHandler";
-import { tripEvents } from "../events/tripEvents";
+import { bus } from "../events/bus";
 
 // ---------------------------------------------------------------------------
 // State machine: which status can move to which.
@@ -32,7 +32,7 @@ const ROUTE_FIELDS = "code name";
 function notify<T extends { route: unknown }>(trip: T): T {
   // `route` is populated with { code, name } by the queries in this file.
   const routeCode = (trip.route as { code?: string } | null)?.code;
-  if (routeCode) tripEvents.emit("trip:changed", { routeCode, trip });
+  if (routeCode) bus.emit("trip:changed", { routeCode, trip });
   return trip;
 }
 

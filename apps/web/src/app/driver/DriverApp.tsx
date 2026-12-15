@@ -5,7 +5,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Route, type Trip } from "@/lib/api";
 import { readStorage, writeStorage, STORAGE_KEYS } from "@/lib/storage";
-import { useRouteTrips, type ConnectionStatus } from "@/hooks/useRouteTrips";
+import { useLiveRoute, type ConnectionStatus } from "@/hooks/useLiveRoute";
+import { useNow } from "@/hooks/useNow";
+import { countWaiting } from "@/lib/waiting";
 import StartTripForm from "./StartTripForm";
 import TripControls from "./TripControls";
 
@@ -20,7 +22,8 @@ export default function DriverApp({ routes }: { routes: Route[] }) {
   const pendingSeatRequests = useRef(0);
 
   // Live updates for the route this driver is on (switched off when no trip).
-  const { trips: liveTrips, loaded, status } = useRouteTrips(trip?.route.code ?? null);
+  const { trips: liveTrips, waiting, loaded, status } = useLiveRoute(trip?.route.code ?? null);
+  const now = useNow(15_000); // so expired wait requests drop out of the counts
 
   // On first load: if this phone already started a trip, resume it.
   // (A driver might close the browser or the phone might restart.)
@@ -108,6 +111,7 @@ export default function DriverApp({ routes }: { routes: Route[] }) {
           updateTrip={updateTrip}
           onFinished={handleFinished}
           pendingSeatRequests={pendingSeatRequests}
+          waitingCounts={countWaiting(waiting, trip.stopCount, now)}
         />
       ) : (
         <StartTripForm routes={routes} onStarted={handleStarted} />

@@ -5,3 +5,4 @@
 export { Stop } from "./Stop";
 export { Route } from "./Route";
 export { Trip, TRIP_STATUSES, ACTIVE_STATUSES, type TripStatus } from "./Trip";
+export { WaitRequest } from "./WaitRequest";

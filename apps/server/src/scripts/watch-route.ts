@@ -28,9 +28,23 @@ socket.on("connect", () => {
   socket.emit("route:join", routeCode);
 });
 
-socket.on("route:snapshot", ({ trips }: { trips: TripLike[] }) => {
-  console.log(`[${time()}] snapshot: ${trips.length} active trip(s)`);
+type WaitingLike = { stopIndex: number; expiresAt: string };
+
+// "stop #1: 2, stop #3: 1" (how many people wait at each stop)
+const describeWaiting = (waiting: WaitingLike[]) => {
+  if (waiting.length === 0) return "nobody";
+  const perStop = new Map<number, number>();
+  waiting.forEach((w) => perStop.set(w.stopIndex, (perStop.get(w.stopIndex) ?? 0) + 1));
+  return [...perStop].map(([stop, n]) => `stop #${stop}: ${n}`).join(", ");
+};
+
+socket.on("route:snapshot", ({ trips, waiting }: { trips: TripLike[]; waiting: WaitingLike[] }) => {
+  console.log(`[${time()}] snapshot: ${trips.length} active trip(s), waiting: ${describeWaiting(waiting)}`);
   trips.forEach((t) => console.log("    " + describe(t)));
+});
+
+socket.on("waiting:updated", ({ waiting }: { waiting: WaitingLike[] }) => {
+  console.log(`[${time()}] waiting:updated  ${describeWaiting(waiting)}`);
 });
 
 socket.on("trip:updated", (trip: TripLike) => {

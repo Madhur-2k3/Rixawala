@@ -36,6 +36,12 @@ export type Trip = {
   cancelledAt?: string;
 };
 
+// One "I'm waiting here" request. The server never sends the deviceId.
+export type WaitingEntry = {
+  stopIndex: number;
+  expiresAt: string; // ISO date; stop counting it after this time
+};
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 // An error that keeps the HTTP status, so the UI can react differently
@@ -73,6 +79,11 @@ export const api = {
   getRoutes: () => request<Route[]>("GET", "/api/routes"),
   getRoute: (code: string) => request<Route>("GET", `/api/routes/${code}`),
 
+  // Stops
+  // Closest first. radius is in metres.
+  nearbyStops: (lat: number, lng: number, radius = 2000) =>
+    request<Stop[]>("GET", `/api/stops/nearby?lat=${lat}&lng=${lng}&radius=${radius}`),
+
   // Trips
   getTrip: (id: string) => request<Trip>("GET", `/api/trips/${id}`),
   findActiveTrip: async (vehicleNumber: string) => {
@@ -94,4 +105,13 @@ export const api = {
   advance: (id: string) => request<Trip>("POST", `/api/trips/${id}/advance`),
   complete: (id: string) => request<Trip>("POST", `/api/trips/${id}/complete`),
   cancel: (id: string) => request<Trip>("POST", `/api/trips/${id}/cancel`),
+
+  // Waiting passengers
+  startWaiting: (input: { routeCode: string; stopIndex: number; deviceId: string }) =>
+    request<{ routeCode: string; stopIndex: number; expiresAt: string }>("POST", "/api/waiting", input),
+  stopWaiting: (routeCode: string, deviceId: string) =>
+    request<null>(
+      "DELETE",
+      `/api/waiting/${encodeURIComponent(deviceId)}?route=${encodeURIComponent(routeCode)}`
+    ),
 };
